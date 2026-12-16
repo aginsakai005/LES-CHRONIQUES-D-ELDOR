@@ -1,0 +1,2 @@
+{"name":"Les Chroniques d'Eldor","short_name":"Eldor","start_url":"./index.html","display":"fullscreen","orientation":"landscape","background_color":"#0c1014","theme_color":"#0c1014","lang":"fr",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

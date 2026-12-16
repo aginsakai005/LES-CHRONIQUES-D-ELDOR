@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les Chroniques d'Eldor</title>
+<meta name="claude:search" content="Jeu de rôle en ligne en monde ouvert, jouable en réalité virtuelle (WebXR) et sur ordinateur, avec multijoueur et crossplay PC et VR. On crée son personnage (race, clan, classe, apparence) dans un des trois emplacements, on explore une grande plaine avec village, forêt, lac, collines, ruines, arène et deux donjons, on suit des quêtes principales, secondaires et de classe, et on affronte d'autres joueurs en JcJ dans l'arène. Menus holographiques blancs et orange façon MMORPG futuriste, vue à la 1re ou 3e personne, races et clans cachés.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c1014">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--or:#f39c12;--ink:#2a3340;--soft:#6a7480;--panel:rgba(246,248,250,.94);--line:#d8dde3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0c1014;color:#fff;font:16px/1.45 "Exo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0c1014;z-index:90;font:700 24px "Exo 2",sans-serif;color:var(--or);letter-spacing:.06em}
+#start{position:fixed;inset:0;z-index:50;overflow:auto;padding:20px 16px;background:linear-gradient(90deg,rgba(8,12,18,.88),rgba(8,12,18,.55) 55%,rgba(8,12,18,.1))}
+#start .in{max-width:600px}
+#start h1{font:800 clamp(32px,5.5vw,54px)/1.05 "Exo 2",sans-serif;margin:3vh 0 6px;letter-spacing:.02em}
+#start h1 em{font-style:normal;color:var(--or)}
+#start .sub{margin:0 0 18px;font-size:16px;opacity:.85;max-width:560px}
+.slot{display:grid;gap:10px;background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px;margin-bottom:10px;border-left:5px solid var(--or)}
+.slot.empty{border-left-color:#c8ced6}
+.slot b{font-size:20px;font-weight:800;display:block}.slot span{color:var(--soft);font-size:14px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button,.act{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:700}
+.row .play,.act.main{background:var(--or);border-color:var(--or);color:#fff}
+.row .del{color:#b83a2a}
+#vrMsg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:95;max-width:min(92vw,620px);background:#fff3e0;color:#5a3a00;border-left:5px solid var(--or);padding:12px 16px;border-radius:10px;font-weight:600;display:none}
+#createView .grp{background:var(--panel);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+#createView h3{margin:0 0 8px;font-size:15px;letter-spacing:.05em;color:var(--soft);font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:6px}
+.chip{text-align:left;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);display:grid;gap:2px}
+.chip b{font-size:15px}.chip span{font-size:12px;color:var(--soft);line-height:1.3}
+.chip.on{border-color:var(--or);background:#fff6e8}.chip.locked{opacity:.55;cursor:default;background:#eef1f4}
+.chip.mini{display:inline-block;min-height:40px}
+.sws{display:flex;flex-wrap:wrap;gap:6px}.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw.on{box-shadow:0 0 0 3px var(--or)}
+#pname_in{width:100%;min-height:44px;background:#fff;font:700 18px "Exo 2";padding:0 12px;border-radius:10px;border:2px solid var(--line);color:var(--ink)}
+#summary{font-weight:800;color:var(--or)}
+.warn{font-size:13px;color:#8a5a00;font-weight:600;margin:6px 0 0}
+#rollMsg{font-size:13px;color:var(--soft);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--or)}
+@media(max-width:700px){#start{background:rgba(8,12,18,.82)}}
+</style>
+<div id="loading">CHARGEMENT D'ELDOR…</div>
+<div id="vrMsg" role="status"></div>
+<div id="start"><div class="in">
+  <h1>Les Chroniques <em>d'Eldor</em></h1>
+  <p class="sub">Monde ouvert, quêtes, donjons et arène. Joue seul, ou avec tes amis sur PC et en VR.</p>
+  <div id="slotsView">
+    <div id="slotList"></div>
+    <details class="grp" style="background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800">Commandes</summary>
+      <p style="font-size:14px;margin:8px 0"><b>Ordinateur</b> : ZQSD/WASD marcher, Maj courir, Espace sauter, souris regarder, clic attaque, 1-4 compétences, 5 attaque spéciale, G capacité de race, F capacité de clan, T Éveil (niv. 15), R potion, E parler, C vue 1re/3e personne, Tab menu.</p>
+      <p style="font-size:14px;margin:8px 0"><b>Casque VR</b> : stick gauche marcher, stick droit tourner (bas : potion, haut : Éveil). Gâchette droite attaque (ou balance ton arme), A/B/X/gâchette gauche compétences, grip gauche spéciale, grip droit parler, clic stick gauche race, clic stick droit clan, Y menu.</p>
+    </details>
+  </div>
+  <div id="createView" hidden>
+    <div class="grp"><h3>NOM</h3><input id="pname_in" maxlength="16" placeholder="Nom de ton héros" autocomplete="off"></div>
+    <div class="grp"><h3>RACE</h3><div class="chips" id="raceList"></div></div>
+    <div class="grp"><h3>CLAN</h3><div class="chips" id="clanList"></div></div>
+    <div class="grp"><h3>CLASSE</h3><div class="chips" id="clsList"></div><p class="warn">Attention : la classe est définitive pour ce personnage.</p></div>
+    <div class="grp"><h3>APPARENCE</h3>
+      <div class="sws" id="skinList"></div><h3 style="margin-top:10px">COIFFURE</h3><div class="row" id="hairList"></div>
+      <div class="sws" id="hairCList" style="margin-top:8px"></div><h3 style="margin-top:10px">TENUE</h3><div class="sws" id="outList"></div>
+      <h3 style="margin-top:10px">TAILLE</h3><input type="range" id="height" min="0.88" max="1.12" step="0.01" value="1" aria-label="Taille"></div>
+    <div class="grp"><h3>DESTIN</h3><div class="row"><button class="act" id="roll">Tirage du destin (race et clan au hasard)</button></div><p id="rollMsg">Une petite chance de tirer une race ou un clan secret.</p></div>
+    <div class="grp"><div id="summary"></div><div class="row" style="margin-top:10px"><button class="act" id="backSlots">Retour</button><button class="act main" id="create">Créer et jouer</button><button class="act" id="createVR">Créer et jouer en VR</button></div></div>
+  </div>
+</div></div>
+
+<div id="ui" style="display:none">
+<style>
+#hud{position:fixed;left:14px;top:14px;width:330px;pointer-events:none}
+#hud .top{display:flex;align-items:baseline;gap:10px}
+#pname{font:800 19px "Exo 2";text-shadow:0 1px 4px #000}#lvl{font:700 15px "Exo 2";color:var(--or);text-shadow:0 1px 4px #000}
+.hpwrap{position:relative;height:20px;margin-top:4px;background:rgba(10,14,20,.7);clip-path:polygon(0 0,100% 0,94% 100%,0 100%);border-left:4px solid #fff}
+.hpwrap i{display:block;height:100%;transition:width .15s}
+#hpt{position:absolute;right:28px;top:1px;font:800 13px "Exo 2";text-shadow:0 1px 2px #000}
+.thin{height:6px;margin-top:3px;background:rgba(10,14,20,.7);width:88%}.thin i{display:block;height:100%}
+#mpb i{background:linear-gradient(90deg,#2a6ad8,#6aaaff)}#xpb i{background:var(--or)}
+#pts{font-size:13px;font-weight:700;color:#9fe8ff;text-shadow:0 1px 3px #000;margin-top:4px}
+#buffs{font-size:12px;font-weight:800;color:#ffe08a;text-shadow:0 1px 3px #000}
+#online{font-size:12px;font-weight:700;color:#9fe8ff;text-shadow:0 1px 3px #000}
+#side{position:fixed;right:14px;top:14px;width:270px;pointer-events:none;display:grid;justify-items:end;gap:8px}
+#mini{width:170px;height:170px;border-radius:50%;border:2px solid rgba(120,210,255,.7);box-shadow:0 0 18px rgba(60,160,255,.35)}
+#qlist{list-style:none;margin:0;padding:8px 12px;background:rgba(246,248,250,.9);color:var(--ink);border-radius:10px;width:100%;border-top:4px solid var(--or)}
+#qlist li{padding:4px 0;font-size:13px;font-weight:600}#qlist li b{display:block;font-size:13px;color:var(--soft)}#qlist li.on b{color:var(--or)}
+#sideBtns{display:flex;gap:6px;pointer-events:auto}
+#sideBtns button{min-height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(246,248,250,.92);color:var(--ink);font-weight:800}
+#vrBtn{background:var(--or)!important;color:#fff!important}
+@media(max-width:700px){#hud{width:210px}#side{width:170px}#mini{width:104px;height:104px}#qlist li{font-size:11px}#qlist li:not(.on){display:none}}
+</style>
+<div id="hud"><div class="top"><span id="pname"></span><span id="lvl"></span></div>
+  <div class="hpwrap" id="hpb"><i></i><span id="hpt"></span></div><div class="thin" id="mpb"><i></i></div><div class="thin" id="xpb" style="width:80%"><i></i></div>
+  <div id="pts"></div><div id="buffs"></div><div id="online"></div></div>
+<div id="side"><canvas id="mini" width="180" height="180"></canvas><ul id="qlist"></ul><div id="sideBtns"><button id="vrBtn">VR</button><button id="menuBtn">Menu</button></div></div>
+
+<style>
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+#prompt{position:fixed;left:50%;bottom:128px;transform:translateX(-50%);padding:8px 18px;border-radius:20px;background:rgba(246,248,250,.94);color:var(--ink);font-weight:800;display:none;pointer-events:none;white-space:nowrap;border-left:4px solid var(--or)}
+#toast{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);padding:10px 20px;border-radius:8px;background:rgba(246,248,250,.96);color:var(--ink);border-top:4px solid var(--or);font-weight:700;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;text-align:center;max-width:min(90vw,560px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:800 clamp(26px,4.5vw,44px)/1.1 "Exo 2";color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.8);opacity:0;pointer-events:none;white-space:nowrap;letter-spacing:.08em}
+#banner.show{animation:ban 3.2s ease forwards}
+@keyframes ban{0%{opacity:0;letter-spacing:.3em}15%{opacity:1;letter-spacing:.08em}75%{opacity:1}100%{opacity:0}}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 50px rgba(200,10,10,.8);opacity:0;transition:opacity .25s}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;mix-blend-mode:screen}
+#dlg{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));padding:14px 18px;background:rgba(246,248,250,.95);color:var(--ink);border-top:5px solid var(--or);border-radius:10px;display:none;cursor:pointer}
+#dlg b{font:800 19px "Exo 2";display:block;margin-bottom:4px}#dlg p{margin:0;font-size:17px;font-weight:500}#dlg small{display:block;margin-top:8px;color:var(--soft);font-size:13px;font-weight:700}
+#boss{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(520px,56vw);display:none;pointer-events:none;text-align:center}
+#bossName{font:800 17px "Exo 2";color:#ffd0c0;text-shadow:0 1px 6px #000;letter-spacing:.05em}
+#boss .bb{height:12px;background:rgba(0,0,0,.6);clip-path:polygon(2% 0,100% 0,98% 100%,0 100%);margin-top:4px}#bossBar{height:100%;background:linear-gradient(90deg,#a81a10,#ff5a3a);transition:width .2s}
+#skills{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:nowrap}
+.sk{position:relative;width:66px;height:80px;border-radius:12px;border:0;background:rgba(246,248,250,.92);color:var(--ink);overflow:hidden;padding:4px 2px 0;display:grid;justify-items:center;align-content:start;font-size:10px;font-weight:700;line-height:1.05;text-align:center}
+.sk canvas{width:42px;height:42px}.sk span{display:block;max-width:62px}
+.sk kbd{position:absolute;left:5px;top:3px;font:800 12px "Exo 2";color:var(--or)}
+.sk .cd{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(20,30,40,.55)}
+.sk b{position:absolute;right:6px;top:3px;font-size:13px;color:#c83a2a}
+.sk.lock{opacity:.4}
+@media(max-width:820px){.sk{width:44px;height:56px;font-size:0}.sk canvas{width:30px;height:30px}#skills{gap:3px}#prompt,#dlg{bottom:76px}}
+#menuWrap{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,14,22,.45);z-index:30;padding:12px}
+#menu{width:min(96vw,1180px,calc((100vh - 24px)*1.561));height:auto;aspect-ratio:1280/820;cursor:pointer}
+#touch{display:none}.touch #touch{display:block}.touch #cross{display:none}
+#joy{position:fixed;left:18px;bottom:96px;width:120px;height:120px;border-radius:50%;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.5);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(243,156,18,.75)}
+#tbtn{position:fixed;right:14px;bottom:96px;display:grid;gap:10px}
+#tbtn button{width:64px;height:64px;border-radius:50%;border:0;background:rgba(246,248,250,.9);color:var(--ink);font-weight:800}
+#tbtn #tAtk{background:var(--or);color:#fff}
+</style>
+<div id="cross"></div><div id="hurt"></div><div id="flash"></div><div id="banner"></div><div id="toast"></div><div id="prompt"></div>
+<div id="boss"><div id="bossName"></div><div class="bb"><div id="bossBar"></div></div></div>
+<div id="dlg"><b id="dname"></b><p id="dtext"></p><small id="dmore"></small></div>
+<div id="skills"></div>
+<div id="menuWrap"><canvas id="menu" width="1280" height="820"></canvas></div>
+<div id="touch"><div id="joy"><div id="knob"></div></div><div id="tbtn"><button id="tAct">E</button><button id="tJump">Saut</button><button id="tAtk">Frapper</button></div></div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}
+</script>
+<script type="module" src="js/main.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|anthropic/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}</script>
+</body>
+</html>
